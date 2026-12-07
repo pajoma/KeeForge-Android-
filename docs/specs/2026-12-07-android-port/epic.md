@@ -1,6 +1,6 @@
 # Epic: KeeForge for Android (working title)
 
-> Status: **draft**, from the grilling session of 2026-12-07. Not published to the tracker yet: the test seams and two open decisions (Autofill session sharing, Autofill suggestions while locked) still need the owner's confirmation.
+> Status: **agreed** in the grilling session of 2026-12-07. Implementation starts after the ticket plan is approved.
 
 ## Problem Statement
 
@@ -34,12 +34,15 @@ A native Android app, built in an `android/` folder of this fork, that answers t
 | Q13 | Languages? | As KeeForge: all nine shipped locales. |
 | Q14 | Milestones? | `read-and-fill`, `edit-and-save`, `play-release`. |
 | Q15 | Order of work? | Spec first, then the ticket plan; development test-first along agreed seams. Implementation starts later. |
+| Q16 | Does Autofill use the app's unlocked database? | Yes. When the database is locked, Autofill unlocks it itself with the biometric prompt; the same lock rules end both. |
+| Q17 | Suggestions before unlocking? | Yes, like KeeForge's "Quick AutoFill": a small suggestion index outside the encrypted database holds only site, username or title, and entry ID. Passwords stay only in the encrypted database and are read after unlock. Switchable per database. |
+| T1 | Test strategy? | Fast tests first and on every pull request; slow tests never run on pull requests. The emulator suite is built last and runs only toward `main`, on release tags and daily. |
 
 ## Milestones
 
 1. **`read-and-fill`**: the core spike (first ticket), then opening and unlocking, browsing, search, entry detail, copy, verification codes, biometric unlock, auto-lock, screen protection and Android Autofill. Delivered to the owner's phone through Play's internal testing track.
 2. **`edit-and-save`**: create, edit, move and delete entries and groups; save with KeeForge's save-safety rules; conflict handling when the file changed elsewhere.
-3. **`play-release`**: own name, icon and app ID final; store listing in all nine languages; privacy policy and Play's data safety form; closed test if required; production release.
+3. **`play-release`**: emulator test suite; store listing in all nine languages; privacy policy and Play's data safety form; closed test if required; production release.
 
 Later, each as its own milestone when planned: attachments, passkeys, database creation, hardware keys (YubiKey), built-in Google Drive client, built-in OneDrive and WebDAV clients, favicons.
 
@@ -172,7 +175,7 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
 82. As the maintainer, I want to pull upstream KeeForge changes into the fork without conflicts, so that the shared test databases and docs stay current. [M1]
 83. As the maintainer, I want the iOS sources untouched by Android work, so that upstream merges stay clean. [M1]
 84. As the maintainer, I want the KDBX core behind one interface, so that the spike's outcome doesn't change the rest of the app. [M1]
-85. As the maintainer, I want fast module tests on every pipeline, smoke tests for merges into `dev` and the full end-to-end suite toward `main` and daily, so that feedback is quick and releases are safe. [M1]
+85. As the maintainer, I want only fast tests on every pull request, including a fast app-start smoke test for merges into `dev`, and the slow emulator suite only toward `main` and daily, so that feedback on every change takes minutes, not an hour. [M1]
 86. As the maintainer, I want a missing translation to fail the tests, so that no locale ships with gaps. [M1]
 87. As the maintainer, I want internal test builds uploaded to Play's internal track, so that I can install every milestone build on my phone. [M1]
 88. As the maintainer, I want the app name and app ID fixed before the first Play upload, so that I never end up with a permanent ID I don't want. [M1]
@@ -197,7 +200,9 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
   - *Clipboard*: copies marked sensitive; timed clearing; a lock clears only content the app wrote.
   - *Screen protection*: secure window flag (blocks screenshots, recording and the recent-apps preview), on by default, capture part switchable.
   - *Lock triggers*: app to background, screen off, inactivity timeout.
-- **Autofill service**: an Android Autofill service in the same app. It derives the website domain or app package from the request, asks the database session for candidates, fills username and password, and offers the verification code. It never uses the network. Expired entries are never filled automatically. Two decisions are open (see Further Notes): whether it shares the app's unlocked session, and whether suggestions appear before unlock.
+- **Autofill service**: an Android Autofill service in the same app. It derives the website domain or app package from the request, asks the database session for candidates, fills username and password, and offers the verification code. It never uses the network. Expired entries are never filled automatically.
+  - It uses the app's unlocked database session when there is one; otherwise it shows its own unlock with the biometric prompt. The same lock rules end both.
+  - *Suggestion index* (KeeForge's "Quick AutoFill", default on, switchable per database): for databases included in Autofill, a small index in app-private storage holds site, username or title, and entry ID, so suggestions appear before unlock; choosing one asks for biometrics and reads the password from the database. The index never holds passwords, expired entries or groups hidden from search, and is rebuilt on each unlock and deleted when the database is removed.
 - **UI**: Jetpack Compose with Material 3 Expressive.
   - KeeForge's design tokens (`docs/design-system/tokens.json`) map onto Material colour roles: ground and card surfaces, label colours, the digit and symbol colours for passwords, success, warning and danger; dynamic colour supplies the accent. Brand colours stay for icon and launch only.
   - KeeForge's own parts (home tiles, entry icons, badges, strength meter, coloured passwords, verification code rows) are redrawn in Material idiom; everything else is a standard Material component.
@@ -221,8 +226,12 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
 
 - **What a good test is**: it checks behaviour a user or caller can observe through an agreed seam, never internals, and survives a rewrite of the implementation. Expected values come from independent sources: the documented fixture passwords and contents, RFC 6238 test vectors, KeeForge's language-neutral site-matching cases, and KeePassXC as an outside oracle for anything written (M2).
 - **Development is test-first** (Matt Pocock's `tdd` skill): one vertical slice at a time, red before green, tests only at the agreed seams.
+- **Fast first, slow last**: every pull request runs only fast tests (minutes). Slow tests never run on pull requests. The emulator suite is built at the end, in the `play-release` milestone.
 - **Seam 1, the database session** (module tests, every pipeline): plain JVM tests that open the databases in `TestFixtures/` with their documented credentials and assert what a user would see: tile counts, group contents, search results, entry fields, verification codes at a fixed instant, Autofill candidates for given domains and packages, failure kinds, and that lock leaves nothing readable. The same tests decide the spike: an option passes when every fixture opens. Catches format, crypto and KeeForge-behaviour errors; misses everything Android-specific.
-- **Seam 2, the running app** (instrumented tests on an emulator): a smoke subset (the app starts, opens a fixture database, unlocks, shows its entries) for pull requests into `dev`; the full suite toward `main`, on release tags and daily: biometric unlock with the emulator's simulated fingerprint, auto-lock, clipboard clearing, screen protection, and Autofill filling a test login screen. Catches platform integration errors; misses real cloud providers and real hardware.
+- **Seam 2, the running app**:
+  - *Smoke test* for pull requests into `dev`, kept fast: the app starts on the JVM (Robolectric, no emulator), opens a fixture database, unlocks and shows its entries.
+  - *Emulator suite*, built last and run only toward `main`, on release tags and daily: biometric unlock with the emulator's simulated fingerprint, auto-lock, clipboard clearing, screen protection, and Autofill filling a test login screen.
+  - Catches platform integration errors; misses real cloud providers and real hardware.
 - **Mocks only at system boundaries**: clock, randomness, clipboard, key store and file access. Never the app's own modules.
 - **Manual checklist** per milestone for what automation cannot reach: Google Drive, OneDrive and a WebDAV app through the file picker on a real phone, and biometric enrolment change on a real device. Prior art: `docs/checklists/2026-07-04-webdav-manual-e2e-checklist.md`.
 - **Translations**: a module test fails when any string lacks a translation in one of the nine locales.
@@ -242,8 +251,7 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
 
 ## Further Notes
 
-- **Open decision, Autofill session sharing**: recommended that the Autofill service uses the app's unlocked database session when there is one, and otherwise shows its own unlock with biometric prompt; the same lock rules end both. (KeeForge on iOS has no choice: its extension runs in a separate process.)
-- **Open decision, suggestions while locked**: recommended to mirror KeeForge's "Quick AutoFill" (default on): keep only site, username or title, and entry ID for databases included in Autofill in app-private storage, so suggestions appear before unlocking and filling asks for biometrics. Never passwords, never expired entries, never groups hidden from search.
+- **Autofill differs from iOS by design**: KeeForge's iOS extension runs in a separate process with its own session; Android's Autofill service runs in the app, so it shares the unlocked session (Q16).
 - **Research before milestone 2**: whether Google Drive and OneDrive, through the file picker, reliably deliver the latest version and accept writes with a way to detect conflicts. If not, the built-in Google Drive client moves earlier.
 - **Research in milestone 1**: how reliably an app can clear the clipboard on current Android versions once it is in the background.
 - **Spike criteria** (first ticket of M1, time-boxed to two working days): every database in `TestFixtures/` opens on a real phone; unlocking takes at most twice as long as KeeForge on the owner's iPhone with the same file; the app grows by at most about 30 MB, beyond that the owner decides; the build runs in GitHub Actions. Otherwise option B.
