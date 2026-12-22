@@ -11,8 +11,10 @@ from pathlib import Path
 
 from . import (
     argon2_high_iterations,
+    argon2id,
     autofill_store,
     challenge_response,
+    field_references,
     foreign_ciphers,
     keepassxc_recycled,
     kitchen_sink,
@@ -30,6 +32,8 @@ MODULES = (
     unknown_inner_header,
     keepassxc_recycled,
     release_tour,
+    field_references,
+    argon2id,
 )
 
 REGISTRY: dict[str, Generator] = {

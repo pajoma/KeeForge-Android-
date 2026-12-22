@@ -186,6 +186,10 @@ A compatibility ID is an artifact ID, not a file name. Three IDs read a fixture 
 
 `keepassxc-recycled.kdbx`: pykeepass creates the empty file with light Argon2d settings, then `keepassxc-cli` makes every change, so the Recycle Bin and its `<PreviousParentGroup>` references are KeePassXC's own. `Work` ends empty; `Recycle Bin` holds `Recycled Login` (`recycled-user` / `RecycledLoginSecret1`) and `Recycled Projects` with `Nested Login` (`nested-user`), both recycled out of `Work`. Building it needs keepassxc-cli (`KEEPASSXC_CLI`, `PATH`, or the macOS app).
 
+`field-references.kdbx` (password `field-references`; Android tests only): one `References` group with `Source Login` (`source-user` / `SourceSecret1`, URL `https://source.example.com`) and entries whose fields are `{REF:…}` placeholders: `By UUID`, `By Title`, `Chained` (points at `By UUID`), `Looping` (points at itself), `Dangling` (points at no entry) and `Leaking` (an unprotected username that points at a password).
+
+`argon2id.kdbx` (password `argon2id`; Android tests only): Argon2id with 2 iterations, 8 MiB and 2 lanes. One `Argon2id` group with `Argon2id Entry` (`argon2id-user` / `Argon2idSecret1`).
+
 Changing an entry password in `unknown-inner-header.kdbx` or `argon2-high-iterations.kdbx` means updating `KDBXCompatibilitySupport.fixtureEntryPasswords`.
 
 ## Merge Fixtures
@@ -238,7 +242,7 @@ python3 TestFixtures/generate_fixtures.py --all --check   # verify every generat
 python3 TestFixtures/generate_fixtures.py kitchen-sink    # rebuild one, then verify it
 ```
 
-Registered names: `autofill-store-alpha`, `autofill-store-bravo`, `kitchen-sink`, `argon2-high-iterations`, `challenge-response`, `challenge-response-aeskdf`, `foreign-chacha20`, `foreign-twofish`, `keepassxc-recycled`, `release-tour`, `unknown-inner-header`. Several names can be passed in one run, for example `foreign-chacha20 foreign-twofish`.
+Registered names: `argon2id`, `field-references`, `autofill-store-alpha`, `autofill-store-bravo`, `kitchen-sink`, `argon2-high-iterations`, `challenge-response`, `challenge-response-aeskdf`, `foreign-chacha20`, `foreign-twofish`, `keepassxc-recycled`, `release-tour`, `unknown-inner-header`. Several names can be passed in one run, for example `foreign-chacha20 foreign-twofish`.
 
 - `--check` verifies only and never writes. Without it, each selected fixture is rebuilt and then verified with the same assertions.
 - `--keepassxc-cli /Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli` adds an optional external-reader check: KeePassXC opens the file and lists its group. `kitchen-sink` and `unknown-inner-header` also read back entry passwords and export every attachment for a SHA-256 comparison.
