@@ -20,6 +20,10 @@ The threat model, the browser bridge protocol, the performance doc and the `i18n
 
 [cloud-journal-recovery-contract.md](cloud-journal-recovery-contract.md) describes the journal for existing cloud databases and its remaining limits; [local-save-durability-contract.md](local-save-durability-contract.md) remains the local replacement contract.
 
+## `adr/` — Architecture Decisions (Android)
+
+Numbered decisions of the fork's Android app and the measurements behind them. A changed decision gets a new number.
+
 ## `specs/` — Feature Design Specs
 
 Design docs written before or during a feature's implementation. Multi-slice features live in a dated folder with an `epic.md` overview plus numbered slice docs.
