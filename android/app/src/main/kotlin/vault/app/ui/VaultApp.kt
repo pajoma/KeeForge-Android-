@@ -1,5 +1,6 @@
 package vault.app.ui
 
+import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,6 +28,8 @@ data object SettingsRoute
 @Serializable
 data class UnlockRoute(val database: String)
 
+/** Navigation looks this class up by name, so the release build must not rename it. */
+@Keep
 enum class Listing { Home, Group, All, Codes, Tag, RecycleBin }
 
 /** [argument] is the group's ID or the tag's name. */
@@ -49,8 +53,7 @@ fun VaultApp() {
     // A lock removes every screen of its database, also after the system restored them.
     LaunchedEffect(open, current) {
         val shown = current ?: return@LaunchedEffect
-        val route = shown.destination.route.orEmpty()
-        if (listOf(ListRoute::class, TagsRoute::class, EntryRoute::class).none { route.startsWith(it.qualifiedName!!) }) return@LaunchedEffect
+        if (listOf(ListRoute::class, TagsRoute::class, EntryRoute::class).none { shown.destination.hasRoute(it) }) return@LaunchedEffect
         val database = shown.arguments?.getString("database") ?: return@LaunchedEffect
         if (database !in open) navigation.replaceAll(UnlockRoute(database))
     }
