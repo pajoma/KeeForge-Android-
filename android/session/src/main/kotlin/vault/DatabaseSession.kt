@@ -82,6 +82,36 @@ class DatabaseSession internal constructor(document: XmlDatabase, random: Secure
         SiteMatcher.match(candidates, origin).map { row(it, now) }
     }
 
+    /**
+     * Logins to offer for an Android app. Only a stored `androidapp://<package>` address is an exact
+     * match. A website whose reversed domain starts the package name is merely possible: anyone can
+     * name a package `com.example.…`, so such a login needs the user's choice.
+     */
+    fun loginsForApp(packageName: String, now: Instant = Instant.now()): SiteMatches<EntryRow> = open().run {
+        val candidates = fillable(now).map { it to addresses(it.entry) }
+        val exact = candidates.filter { (_, addresses) -> addresses.any { it.trim() == "androidapp://$packageName" } }
+        val possible = if (exact.isNotEmpty()) emptyList() else candidates.filter { (_, addresses) ->
+            addresses.any { address ->
+                val domain = SiteHost.parse(address)?.registrableDomain ?: return@any false
+                "$packageName.".startsWith(domain.split('.').reversed().joinToString(".") + ".")
+            }
+        }
+        SiteMatches(exact, possible).map { row(it.first, now) }
+    }
+
+    /** What may be kept outside the database to suggest logins before it is unlocked. */
+    fun suggestions(now: Instant = Instant.now()): List<Suggestion> = open().run {
+        fillable(now).mapNotNull { place ->
+            val sites = addresses(place.entry).mapNotNull { address ->
+                val app = address.trim().removePrefix("androidapp://")
+                if (app != address.trim()) "androidapp://$app" else SiteHost.parse(address)?.name
+            }.distinct()
+            val title = title(place.entry)
+            val label = visible(place.entry.username)?.takeIf(String::isNotEmpty) ?: title
+            Suggestion(place.entry.id, label, title, sites).takeIf { sites.isNotEmpty() }
+        }
+    }
+
     /** Every login Autofill may offer when the user searches for one. */
     fun logins(query: String, now: Instant = Instant.now()): List<EntryRow> = open().run {
         val allowed = fillable(now).mapTo(HashSet()) { it.entry.id }
