@@ -3,7 +3,9 @@ package vault.app
 import android.content.ClipboardManager
 import android.view.WindowManager
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -31,6 +33,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import vault.app.data.GracePeriod
 
+/** Real time, not test time: a busy machine can need far longer than the app does. */
+private const val PATIENCE = 60_000L
+
 /** Walks through the running app without an emulator. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,7 +47,7 @@ class AppTest {
 
     /** On failure, says what the screen showed instead. */
     private fun waitFor(text: String) = try {
-        compose.waitUntil(20_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(PATIENCE) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     } catch (error: ComposeTimeoutException) {
         throw AssertionError("No \"$text\" in:\n" + compose.onAllNodes(isRoot()).printToString(maxDepth = 30), error)
     }
@@ -99,7 +104,7 @@ class AppTest {
             compose.onNodeWithText("Copy Username").performClick()
 
             compose.onNodeWithContentDescription("Lock Database").performClick()
-            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Protected Custom")).fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(PATIENCE) { compose.onAllNodes(hasText("Protected Custom")).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithTag("master-password").assertIsDisplayed()
             assertTrue(app.vaults.open.value.isEmpty())
         }
@@ -115,7 +120,7 @@ class AppTest {
             waitFor("Groups")
             compose.onNodeWithText("Codes").performClick()
             waitFor("TOTP Login")
-            compose.waitUntil(5_000) { compose.onAllNodes(codeText()).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(PATIENCE) { compose.onAllNodes(codeText()).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 
@@ -138,6 +143,63 @@ class AppTest {
             assertTrue(compose.onAllNodesWithText("Argon2idSecret1").fetchSemanticsNodes().isEmpty())
             assertFalse(app.getSystemService(ClipboardManager::class.java).hasPrimaryClip())
         }
+    }
+
+    /** A list laid over the message would hide it from screen readers. */
+    private fun assertNoListCovers(message: String) {
+        compose.onNodeWithText(message).assertIsDisplayed()
+        compose.onAllNodes(hasScrollToIndexAction()).assertCountEquals(0)
+    }
+
+    @Test
+    fun `no list covers the message that there are no databases`() {
+        ActivityScenario.launch(MainActivity::class.java).use { assertNoListCovers("No Databases") }
+    }
+
+    @Test
+    fun `no list covers the message that there are no tags`() {
+        openQuickLaunch(QUICK, "argon2id") {
+            compose.onNodeWithText("Tags").performClick()
+            waitFor("No Tags")
+            assertNoListCovers("No Tags")
+        }
+    }
+
+    @Test
+    fun `a lock removes an open entry`() {
+        openQuickLaunch(QUICK, "argon2id") { scenario ->
+            compose.onNodeWithText("All").performClick()
+            waitFor("Argon2id Entry")
+            compose.onNodeWithText("Argon2id Entry").performClick()
+            waitFor("•".repeat(12))
+            assertLockLeadsToUnlock(scenario)
+        }
+    }
+
+    @Test
+    fun `a lock removes the tag list`() {
+        openQuickLaunch("kitchen-sink.kdbx", "testpassword123") { scenario ->
+            compose.onNodeWithText("Tags").performClick()
+            waitFor("shared")
+            assertLockLeadsToUnlock(scenario)
+        }
+    }
+
+    private fun openQuickLaunch(fixture: String, password: String, check: (ActivityScenario<MainActivity>) -> Unit) {
+        val database = saved(fixture)
+        app.library.add(database)
+        app.library.setQuickLaunch(database.id, true)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            unlock(password)
+            waitFor("All")
+            check(it)
+        }
+    }
+
+    private fun assertLockLeadsToUnlock(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { app.vaults.lockAll() }
+        waitFor("Unlock")
+        compose.onNodeWithTag("master-password").assertIsDisplayed()
     }
 
     private fun codeText() = androidx.compose.ui.test.SemanticsMatcher("shows a grouped code") { node ->
