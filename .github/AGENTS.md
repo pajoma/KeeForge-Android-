@@ -14,6 +14,7 @@
 | `rc/*` tag push, manual dispatch | `workflows/tests.yml` | Job `perf-gate`: `ci_scripts/run_perf_gate.sh` on `xcode-27`, a few minutes. A hosted runner has no recorded baseline, so only the absolute budgets in `docs/performance-budgets.json` apply; it catches gross slowdowns. Not a candidate-manifest gate: `gates.perf` is the owner's local run against the baseline machine (`../ci_scripts/AGENTS.md`). |
 | `rc/*` tag push | Xcode Cloud **Tests (RC)** | The iOS and Mac App Store archives. No tests. |
 | Manual dispatch | `workflows/tests.yml` | The `rc/*` set against the `ref` input. |
+| Push to `milestone/**`, pull request into `dev` (fork only) | `workflows/android.yml` | Job `android-tests`: the Android app's JVM and Robolectric tests and a release build (`../android/AGENTS.md`). |
 | Weekly (Monday) and manual dispatch | `workflows/ci-drift.yml` | Not a gate. Checks `tests.yml` and `ios-rc-tests.yml` against the newest stable `macos-N` image, the newest `xcode-N` image, their stable Xcodes, and whether their iOS runtimes can create the test devices. Fails with the report in the run summary on drift. |
 | Weekly | Dependabot (`dependabot.yml`) | Not a gate. One grouped PR bumping every `uses:` action to its latest release. |
 | Each release candidate, locally | `ci_scripts/run_kdbx_compatibility_gate.sh` | KeePassXC cross-validation, once per platform. |
