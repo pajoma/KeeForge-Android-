@@ -24,6 +24,13 @@ The threat model, the browser bridge protocol, the performance doc and the `i18n
 
 Numbered decisions of the fork's Android app and the measurements behind them. A changed decision gets a new number.
 
+| No. | Decision |
+|---|---|
+| 0001 | [Own Kotlin KDBX core](adr/0001-android-kdbx-core-in-kotlin.md) |
+| 0002 | [Behaviour follows the iOS app](adr/0002-android-follows-ios-behaviour.md) |
+
+[handover.md](handover.md) (**living**) is the current state of the Android work; [developer-diary.md](developer-diary.md) is its log by session.
+
 ## `specs/` — Feature Design Specs
 
 Design docs written before or during a feature's implementation. Multi-slice features live in a dated folder with an `epic.md` overview plus numbered slice docs.

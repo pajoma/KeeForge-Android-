@@ -9,6 +9,7 @@
 
 ## Invariants
 
+- Behaviour follows the iOS app; read its code before deciding a question the spec leaves open. Deviations are recorded in `../docs/adr/0002-android-follows-ios-behaviour.md`.
 - The app has no network permission; the manifest removes it from merged libraries too.
 - Autofill never reads through a file provider for the database, only the offline copy, so it cannot cause network traffic.
 - Every protected value passes `SecretActions` (reveal, copy) or `AutofillActivity` (fill). List rows and `EntryDetail` only announce that a value is protected.

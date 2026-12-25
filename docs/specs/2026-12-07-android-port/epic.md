@@ -1,6 +1,6 @@
 # Epic: KeeForge for Android (working title)
 
-> Status: **agreed** in the grilling session of 2026-12-07. Implementation starts after the ticket plan is approved.
+> Status: **agreed** in the grilling session of 2026-12-07. Milestone `read-and-fill` is implemented on its branch and waits for checks on a phone ([handover](../../handover.md)). Changed since: the KDBX core ([ADR 0001](../../adr/0001-android-kdbx-core-in-kotlin.md)) and the clipboard and reveal rules ([ADR 0002](../../adr/0002-android-follows-ios-behaviour.md)).
 
 ## Problem Statement
 
@@ -88,9 +88,9 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
 25. As a user, I want the database to lock when the app goes to the background, so that nobody can read it after I switch apps. [M1]
 26. As a user, I want an auto-lock timeout (Immediately, 30 Seconds, 1 Minute, 5 Minutes, Never) that counts my touches and typing as activity, so that it locks when I stop using it. [M1]
 27. As a user, I want the database to lock when the screen turns off, so that a phone left on the table is safe. [M1]
-28. As a user, I want a lock to clear everything decrypted from memory and the app's own clipboard content, so that nothing readable is left behind. [M1]
+28. As a user, I want a lock to clear everything decrypted from memory and, except when it locked because I left the app, the clipboard content it wrote, so that nothing readable is left behind and I can still paste. [M1]
 29. As a user, I want the app's content hidden in the recent-apps overview and blocked from screenshots and screen recording, with a setting to allow capture, so that my passwords don't leak through screen images. [M1]
-30. As a user, I want every reveal or copy of a password or protected field to ask for my fingerprint, face or screen lock, with an optional grace period, so that someone with my unlocked phone cannot read secrets freely. [M1]
+30. As a user, I want every reveal or copy of a password or protected field to ask for my fingerprint, face or screen lock, with an optional grace period, so that someone with my unlocked phone cannot read secrets freely. A phone without a screen lock shows them directly, as on iOS. [M1]
 
 ### Browsing
 
@@ -190,14 +190,14 @@ Actors: **user** (someone with a KeePass database who uses the Android app), **K
   - The clock and the source of randomness are passed in.
   - Secrets are re-encrypted in memory under a fresh per-session key right after parsing and decrypted only on request; lock discards the key and every derived structure (mirrors KeeForge's session-key model).
   - Search fields, accent and case folding, scope and sort orders follow KeeForge's rules.
-- **KDBX core** (behind the session, decided by the spike):
+- **KDBX core** (behind the session; the spike led to an own Kotlin core, neither option below, see ADR 0001):
   - Option A: KeeForge's `KDBXKit`, `KDBXXML`, `OneTimeCodes` and `SiteMatching` packages compiled with the Swift SDK for Android and called through a generated JNI bridge. Needs small shims (swift-crypto in place of CryptoKit and CommonCrypto, system random, zlib, FoundationXML, a memory-wipe replacement). Changes to those packages stay upstreamable, so they are made as portability guards, not forks.
   - Option B: an established Kotlin/JVM KDBX library, plus Kotlin ports of `OneTimeCodes` and `SiteMatching`.
   - The spike decides, the decision is recorded as the fork's first ADR, and only the chosen option stays in the code.
 - **Platform adapters** (Android):
   - *Database file access*: system file picker with persisted permission; an encrypted copy in app-private storage, refreshed on each open when the provider is reachable; read-only in M1.
   - *Biometric key store*: Android Keystore key that requires strong biometrics and is invalidated on enrolment change; it protects the derived composite key, never the master password. The "Require Master Password" interval is checked by the app on every read; a clock set back counts as expired.
-  - *Clipboard*: copies marked sensitive; timed clearing; a lock clears only content the app wrote.
+  - *Clipboard*: copies marked sensitive; timed clearing, also of unknown content when the app is in the background and cannot tell; a lock clears the app's content, except when the app was left (ADR 0002).
   - *Screen protection*: secure window flag (blocks screenshots, recording and the recent-apps preview), on by default, capture part switchable.
   - *Lock triggers*: app to background, screen off, inactivity timeout.
 - **Autofill service**: an Android Autofill service in the same app. It derives the website domain or app package from the request, asks the database session for candidates, fills username and password, and offers the verification code. It never uses the network. Expired entries are never filled automatically.
