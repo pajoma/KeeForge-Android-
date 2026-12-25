@@ -4,13 +4,34 @@
 
 > **Release notice (remove before release):** Google Drive on iPhone and iPad (#329) is merged behind `GOOGLE_DRIVE_ENABLED`, which is off by default. Before enabling it, find out why Drive's revision-history request returns HTTP 500 for files uploaded outside KeeForge (KeeForge refuses those files when you choose them), and reword the missing-history message so a temporary Drive outage doesn't read as permanent. Production OAuth is tracked in #330. When Drive is enabled, add its entry under New Features.
 
+### New Features
+
+- On iPhone, iPad and Mac with iOS 26.4 or macOS 26.4, importing from another password manager through the system's credential exchange now brings in passwords with their websites, verification codes, notes, custom fields and credit cards as well as passkeys (#407). Each item becomes a new entry in the group you pick, with card numbers, CVVs, PINs and hidden fields protected; passkeys still get their own entries. The preview lists items it can't import and why, and skips items with the same website and user name as an entry you already have unless you turn off Skip Likely Duplicates. Wi-Fi networks, SSH keys and other kinds of items aren't imported. Exporting these items to another app isn't available yet.
+- When you create a passkey with AutoFill, you can add it to an entry you already have instead of creating a new one (#432). Choose Add to Existing Entry…: entries for the website come first, and you can search all the others. Only the passkey is added; the entry's other fields stay as they are. Entries that already have a passkey aren't listed.
+- Connect to WebDAV and Nextcloud servers that require a client certificate (mutual TLS) (#409). Choose a PKCS #12 file (.p12 or .pfx) and its passphrase in the connect form, or later with Client Certificate… next to the account in Settings, where you can also see when it expires, replace it, or remove it. KeeForge keeps it in the Keychain on your device and presents it only to that server. The messages for a server that asks for a certificate no longer call the connection offline or its TLS outdated.
+
 ### Changes
 
 - On Mac, the search field has keyboard focus as soon as you unlock a database, so you can type to search right away (#390). Click anywhere else to move focus as before.
 - A password or passkey you save with AutoFill while KeeForge is still uploading the database's previous change is now saved right away and uploaded after that change, as a change made in the app already is (#397). On iPhone and iPad this works while KeeForge is open or for a short time after you leave it; otherwise AutoFill still asks you to try again in a moment.
+- The browser extension's menu in a page is smaller, so it covers less of the site and also appears in shorter sign-in frames.
+- When KeeForge can't connect to a WebDAV, Nextcloud or FTP server, the reason appears in an alert instead of below the form, where it could be out of view. What you typed stays in place.
 
 ### Fixes
 
+- In the browser extension, the menu stays open on sites whose field moves or resizes when you click the key button, such as Reddit, Google, Bing and Home Depot. It used to close at once.
+- In the browser extension, opening the menu with the mouse no longer makes sites such as ESPN, FedEx and Macy's mark the empty field as an error. The field keeps keyboard focus; press Up or Down to move into the menu, then again to pick a login.
+- In the browser extension, the key button no longer covers part of the site's show-password button, as it did on Nextdoor and Peacock.
+- In the browser extension, the menu lines up with the field you see on sites that draw the box around the input, such as Instagram, Facebook and X, instead of covering its lower edge.
+- In the browser extension, the key button and menu appear at the field in dialogs and pages positioned with a CSS transform, such as many centered sign-in dialogs, or scaled with CSS zoom.
+- The browser extension shows its key button on a first sign-in step whose email or username field is identified only by its label, as on Temu.
+- The browser extension no longer shows its key button on a newsletter email field in a page's footer, or one whose label says it is for a newsletter.
+- The browser extension ignores password fields too thin to see. On a sign-in step with one, it could draw an extra key button and say "No visible, editable fields on this page." after filling the email address.
+- OneDrive and WebDAV saves preserve concurrent edits when the upload response omits the file revision.
+- When a WebDAV server returns an invalid file version tag, KeeForge checks that the file on the server is unchanged before saving over it.
+- Cloud sync rechecks the file when the provider cannot verify that the cached copy matches, so an unchanged modification date alone cannot hide a newer version.
+- Editing an entry no longer removes a verification code value KeeForge can't read, such as a `steam://` one, from the entry.
+- On iPhone and iPad, tapping anywhere in a file's row opens it when you choose a database from a cloud or server account. Before, only taps on the file's name or path worked.
 - The direct-download Mac app checks for updates by itself again. Since KeeForge 1.23 the daily check started only after you opened the KeeForge menu or the Updates settings.
 - The database list records when a database was last opened even if saving its unlock key to the Keychain fails, and no longer drops a nickname, Quick Launch, read-only, sync, AutoFill group or reorder change made while the list is busy (#419).
 - On Mac, the Import Passwords sheet works again (#415). Since KeeForge 1.23 it opened with every control disabled, including Choose Export File…, so an Apple Passwords export couldn't be imported.

@@ -69,7 +69,9 @@ same account-ID check. Server passwords live only in the shared connect models;
 end and late results clear them, and Cancel/Escape are blocked while connecting.
 The launcher prefills the latest connected account's address and username, never
 its password; only the account ID is remembered outside the existing account and
-token stores. WebDAV requires HTTPS unless Allow Unencrypted HTTP is enabled.
+token stores. WebDAV requires HTTPS unless Allow Unencrypted HTTP is enabled,
+and always with a client certificate, whose file and passphrase are cleared like the
+password.
 Both FTP plaintext and concurrent-save warnings appear while unencrypted FTP is
 allowed. The browser binds listings and selections to its account and drops stale
 loads on account replacement or end; it has no account menu. Provider credentials
@@ -217,7 +219,8 @@ database window when its encrypted copy is readable; it needs no unlock key.
 The export error alert shows the system's reason.
 
 Passkeys move out through the system's credential exchange on macOS 26 and
-later, and in on macOS 26.4 and later, the first to report a passkey's FIDO2
+later. Passkeys, passwords, verification codes, notes, custom fields and credit
+cards come in on macOS 26.4 and later, the first to report a passkey's FIDO2
 extension state; on earlier versions the import asks for an update and reads
 nothing. An import arrives as an `ASCredentialExchangeActivity` in
 `AppDelegate`; `MacWindowCoordinator` binds it to the targeted database window,
@@ -226,8 +229,13 @@ reads the export once, off the main actor, into a preview. Only P-256 passkeys
 are imported, as new entries in the group the user picks; passkeys the database
 already holds, unsupported keys, passkeys with extension state such as a PRF
 secret, which KeeForge can neither store nor use, and field references are
-skipped and listed, and passwords and other credentials are only counted. The preview and its private
-keys are discarded on import, close, lock, or a change of database. File ▸
+skipped and listed. Each other item becomes one new entry of ordinary, protected
+where sensitive, KeePass fields; a custom field never takes a built-in name, and
+items that hold field references, unstorable text, unsupported codes or several
+passwords are skipped and listed. Likely duplicates are skipped unless the user
+keeps them, and Wi-Fi networks, SSH keys and other kinds are only counted. The
+preview, with its private keys and passwords, is discarded on import, close,
+lock, or a change of database. File ▸
 Export Passkeys… is enabled only for an unlocked window with passkeys and no
 sheet or inline editor. It confirms in a window alert, then asks for Touch ID or
 the Mac password on every export, whatever the grace period, and decrypts the
